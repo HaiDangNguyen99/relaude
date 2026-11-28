@@ -7,9 +7,9 @@
     {
       "name": "relaude",
       "source": "./",
-      "description": "Bộ nhớ giữa các phiên, 0 token phụ",
-      "version": "1.2.0"
+      "description": "Bộ nhớ giữa các phiên",
+      "version": "1.2.1"
     }
   ],
-  "description": "Bộ nhớ giữa các phiên Claude Code, 0 token phụ"
+  "description": "Bộ nhớ giữa các phiên Claude Code"
 }

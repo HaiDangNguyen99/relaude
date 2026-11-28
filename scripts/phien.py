@@ -1,4 +1,4 @@
-"""relaude: bo nho giua cac phien Claude Code, 0 token phu, khong goi AI.
+"""relaude: bo nho giua cac phien Claude Code, khong goi AI.
 
 Su kien (khai trong hooks/hooks.json):
   UserPromptSubmit -> do     do context, nhac viet ban giao khi gan nguong compact, luu ban tom tat compact
@@ -10,7 +10,8 @@ Cau hinh tuy chon: <du an>/.claude/phien.json (xem README). Khong co tep thi dun
 """
 import calendar, glob, json, os, re, shutil, sys, time
 
-MAC_DINH = {'nguong': 30, 'cua_so': 1_000_000, 'mui_gio': 7, 'so_phien': 5, 'nhac_do_truoc': False,
+# nguong, cua_so = 0: tu do (xem tu_do)
+MAC_DINH = {'nguong': 0, 'cua_so': 0, 'mui_gio': 7, 'so_phien': 5, 'nhac_do_truoc': False,
             'dong_cuoi': 'context', 'tim_them': [], 'tat': False, 'nhac_lai': 10}
 DUOI = 4_000_000  # chi doc 4 MB cuoi transcript
 SUA_TEP = ('Write', 'Edit', 'MultiEdit', 'NotebookEdit')
@@ -202,6 +203,32 @@ def khung_ban_giao(vao, goc, ch, phien):
     return ra
 
 
+def tu_do(ch, t, dong=(), kho=None):
+    """Khong khai nguong: theo CLAUDE_AUTOCOMPACT_PCT_OVERRIDE, khong co thi 80. Khong khai cua_so: lay cua so da hoc
+    tu lan may tu nen that cua model do; chua hoc thi thu 200k truoc, qua diem nen ma chua nen thi la 1 trieu."""
+    kho = kho or os.path.expanduser('~/.claude/relaude/cua-so.json')
+    try:
+        ch['nguong'] = ch['nguong'] or int(os.environ.get('CLAUDE_AUTOCOMPACT_PCT_OVERRIDE') or 80)
+    except ValueError:
+        ch['nguong'] = 80
+    if ch['cua_so']:
+        return
+    try:
+        hoc = json.load(open(kho, encoding='utf-8'))
+    except Exception:
+        hoc = {}
+    model = ([m for d in dong for m in re.findall(r'"model":"(claude-[^"]+)"', d[:2000])] or ['?'])[-1]
+    nen = [int(n) for d in dong for n in re.findall(r'"trigger":"auto","preTokens":(\d+)', d)]
+    diem = 200_000 * ch['nguong'] / 100
+    if nen:
+        moi = 1_000_000 if nen[-1] > diem + 20_000 else 200_000
+        if hoc.get(model) != moi:
+            hoc[model] = moi
+            os.makedirs(os.path.dirname(kho), exist_ok=True)
+            json.dump(hoc, open(kho, 'w', encoding='utf-8'))
+    ch['cua_so'] = hoc.get(model) or (200_000 if t <= diem else 1_000_000)
+
+
 def su_kien_do(vao, goc, ch):
     phien = vao.get('session_id', '')[:8]
     try:
@@ -216,6 +243,7 @@ def su_kien_do(vao, goc, ch):
         ra = None
     # Hoc tu rtk: lap lai luat moi luot la token thua. Nhac day du o luot 1, moi ch['nhac_lai'] luot, ngay sau compact, va khi sap nen.
     if t is not None:
+        tu_do(ch, t, dong)
         p = t * 100 / ch['cua_so']
         sap_nen = p >= ch['nguong'] - 5
         day_du = luot % ch['nhac_lai'] == 1 or ra or sap_nen
@@ -277,7 +305,7 @@ def su_kien_truoc(vao, goc, ch):
     thu_muc = goc + '/_doi/tom-tat-compact'
     os.makedirs(thu_muc, exist_ok=True)
     luc, phien = gio(ch, '%Y%m%d-%H%M'), vao.get('session_id', 'khong-ro')[:8]
-    bg = tep_cua_phien([goc] + list(ch['tim_them']), 'ban-giao_*.md', phien)
+    bg = [khung_ban_giao(vao, goc, ch, phien)]  # chua kip nhac (nen som, /compact tay) thi may tu tao khung tu nhat ky
     if bg:
         shutil.copy2(bg[0], '%s/ban-giao_truoc-compact_%s_%s.md' % (thu_muc, phien, luc))
     dong = ['# Ảnh chụp trước compact %s (phiên %s, máy tự ghi)' % (luc, phien), '', '## 5 tin gần nhất của người dùng']
@@ -348,7 +376,7 @@ def tu_kiem():
                                               'usage': {'input_tokens': 10, 'cache_read_input_tokens': 290_000}}},
             {'type': 'assistant', 'message': {'content': [{'type': 'text', 'text': 'Xong bìa, lưu ở bia.png'}]}}]
     open(tr, 'w', encoding='utf-8').write('\n'.join(json.dumps(x, ensure_ascii=False, separators=(',', ':')) for x in dong))
-    ch, vao = dict(MAC_DINH), {'session_id': 'abcd1234-x', 'transcript_path': tr, 'cwd': g}
+    ch, vao = dict(MAC_DINH, nguong=30, cua_so=1_000_000), {'session_id': 'abcd1234-x', 'transcript_path': tr, 'cwd': g}
     su_kien_ket(vao, g, ch)
     nk = open(glob.glob(g + '/_doi/nhat-ky-phien/*_abcd1234.md')[0], encoding='utf-8').read()
     assert 'Làm bìa video' in nk and 'mật khẩu' not in nk and '→ Xong bìa' in nk and 'D:/a/bia.png' in nk, nk
@@ -361,6 +389,17 @@ def tu_kiem():
     assert tim('BÌA', g)
     su_kien_truoc(vao, g, ch)
     assert 'abcd1234' in su_kien_nap({'source': 'compact', 'session_id': 'abcd1234'}, g, ch)
+    cu = os.environ.pop('CLAUDE_AUTOCOMPACT_PCT_OVERRIDE', None)
+    kho = g + '/kho/cua-so.json'
+    for t, cs, nhac in ((100_000, 200_000, False), (155_000, 200_000, True), (290_000, 1_000_000, False), (760_000, 1_000_000, True)):
+        c = dict(MAC_DINH); tu_do(c, t, (), kho)
+        assert c['cua_so'] == cs and (t * 100 / cs >= c['nguong'] - 5) == nhac, (t, c)
+    c = dict(MAC_DINH); tu_do(c, 40_000, ['"model":"claude-x"', '"trigger":"auto","preTokens":801000'], kho)
+    assert c['cua_so'] == 1_000_000
+    c = dict(MAC_DINH); tu_do(c, 155_000, ['"model":"claude-x"'], kho)  # da hoc: khong nhac som nua
+    assert c['cua_so'] == 1_000_000, c
+    if cu:
+        os.environ['CLAUDE_AUTOCOMPACT_PCT_OVERRIDE'] = cu
     shutil.rmtree(g)
     print('tu-kiem: dat')
 

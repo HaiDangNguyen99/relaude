@@ -4,7 +4,7 @@
 
 **re + Claude**: Claude quay lại phiên mới mà vẫn nhớ việc cũ. Tên đọc gần giống *relay* (tiếp sức): phiên trước chuyền tệp bàn giao cho phiên sau.
 
-Plugin Claude Code giúp Claude nhớ việc giữa các phiên. Mọi thứ chạy bằng hook Python, **không gọi AI, không tốn token phụ**. Phần nạp vào phiên chỉ là vài dòng mục lục.
+Plugin Claude Code giúp Claude nhớ việc giữa các phiên. Mọi thứ chạy bằng hook Python, **không gọi AI**, mỗi lượt chỉ thêm một dòng nhắc ngắn. Phần nạp vào phiên chỉ là vài dòng mục lục.
 
 Ý tưởng lấy từ một hệ thống hook đang chạy hằng ngày, thêm phần nhật ký phiên học từ claude-mem (bỏ observer AI, Chroma, tài khoản, telemetry).
 
@@ -56,8 +56,8 @@ Tạo tệp `<dự án>/.claude/phien.json`. Mọi khóa đều có thể bỏ t
 
 ```json
 {
-  "nguong": 30,
-  "cua_so": 1000000,
+  "nguong": 0,
+  "cua_so": 0,
   "mui_gio": 7,
   "so_phien": 5,
   "dong_cuoi": "context",
@@ -69,8 +69,8 @@ Tạo tệp `<dự án>/.claude/phien.json`. Mọi khóa đều có thể bỏ t
 ```
 
 Ý nghĩa từng khóa:
-- `nguong`: phần trăm context mà máy tự nén.
-- `cua_so`: cửa sổ context của model. Model 200k thì đặt `200000`.
+- `nguong`: phần trăm context mà máy tự nén. Bỏ trống thì theo `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE`, không có thì 80.
+- `cua_so`: cửa sổ context của model. Bỏ trống thì plugin tự biết: thử 200k trước, sau lần máy tự nén đầu tiên thì nhớ đúng cửa sổ của model đó.
 - `mui_gio`: giờ lệch so với UTC. Việt Nam là 7.
 - `so_phien`: số phiên cũ đưa vào mục lục.
 - `dong_cuoi`: ghi gì ở cuối câu trả lời. `context` chỉ ghi số context; `day_du` ghi thêm dòng "Kiến thức và skill đã áp dụng"; `tat` không ghi gì.

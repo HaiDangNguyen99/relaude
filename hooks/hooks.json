@@ -1,5 +1,5 @@
 {
-  "description": "relaude: bộ nhớ giữa các phiên + rtk rút gọn kết quả lệnh, 0 token phụ",
+  "description": "relaude: bộ nhớ giữa các phiên + rtk rút gọn kết quả lệnh",
   "hooks": {
     "UserPromptSubmit": [
       {
