@@ -1,7 +1,7 @@
 {
   "name": "relaude",
-  "version": "1.1.0",
-  "description": "Bộ nhớ giữa các phiên Claude Code: đo context, bàn giao trước compact, nhật ký phiên tự ghi, mục lục phiên cũ. Không gọi AI, không tốn token phụ.",
+  "version": "1.2.0",
+  "description": "Bộ nhớ giữa các phiên Claude Code: đo context, bàn giao trước compact, nhật ký phiên tự ghi, mục lục phiên cũ, tự cài và bật rtk rút gọn kết quả lệnh. Không gọi AI, không tốn token phụ.",
   "author": {
     "name": "Hải Đăng"
   },
@@ -11,7 +11,9 @@
     "session",
     "handoff",
     "compact",
-    "vietnamese"
+    "vietnamese",
+    "rtk",
+    "token-saving"
   ],
   "homepage": "https://github.com/HaiDangNguyen99/relaude",
   "repository": "https://github.com/HaiDangNguyen99/relaude"

@@ -16,6 +16,7 @@ Plugin Claude Code giúp Claude nhớ việc giữa các phiên. Mọi thứ ch�
 | Trước compact | Chụp 5 tin gần nhất của người dùng, sao lưu tệp bàn giao vào `_doi/tom-tat-compact/`. |
 | Sau compact hoặc /clear | Nạp lại đúng tệp bàn giao và ảnh chụp của phiên đó, không nhầm sang phiên khác. |
 | Mỗi lượt xong | Ghi đè `_doi/nhat-ky-phien/<ngày>_<mã phiên>.md`: tin mở đầu, 10 lượt cuối (tin người dùng → câu trả lời của Claude), các tệp đã tạo hoặc sửa. |
+| Mỗi lệnh Bash | Chuyển lệnh qua **rtk** để rút gọn kết quả trước khi Claude đọc (rtk tự đo: tiết kiệm khoảng 30% token ở kết quả lệnh). |
 | Mở phiên mới | Nạp mục lục 5 phiên gần nhất của dự án, khoảng 300 token. Cần chi tiết thì Claude tự mở tệp hoặc dùng grep. |
 
 Chữ bọc trong `<private>...</private>` không bị ghi vào nhật ký hay ảnh chụp.
@@ -38,6 +39,16 @@ Bản tải về máy thì thay `HaiDangNguyen99/relaude` bằng đường dẫn
 ```json
 { "env": { "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "30" } }
 ```
+
+## rtk đi kèm
+
+relaude dùng [rtk](https://github.com/rtk-ai/rtk) (Rust, của rtk-ai) để rút gọn kết quả lệnh. Không cần làm gì thêm:
+- **Máy chưa có rtk:** lúc mở phiên, relaude tự cài nền bằng trình cài chính thức: `winget install rtk-ai.rtk` (Windows), `brew install rtk` (Mac), `install.sh` của rtk (Linux). Cài hỏng thì 24 giờ sau thử lại. Nhật ký ở `~/.claude/relaude/rtk-cai.log`.
+- **Máy có rtk mà chưa bật:** relaude tự bật cho mọi lệnh Bash.
+- **Đã tự khai hook rtk trong settings.json:** relaude để yên, không chạy trùng.
+- **Không muốn dùng rtk:** đặt `"rtk": false` trong `.claude/phien.json`, hoặc biến môi trường `RELAUDE_RTK=0`.
+- rtk có bản thường và bản mã nguồn mở Apache-2.0 (`RTK_EDITION=oss`, `brew install rtk-ai/tap/rtk-oss`). Muốn bản nào thì cài trước, relaude sẽ dùng bản đã có.
+- Kiểm trạng thái: `python scripts/rtk.py kiem`.
 
 ## Cấu hình (tùy chọn)
 
@@ -67,6 +78,7 @@ Tạo tệp `<dự án>/.claude/phien.json`. Mọi khóa đều có thể bỏ t
 - `tim_them`: các thư mục khác để tìm tệp bàn giao.
 - `tat`: tắt plugin ở dự án này.
 - `nhac_lai`: cứ bao nhiêu lượt thì nhắc đầy đủ một lần.
+- `rtk`: `false` để tắt phần rtk.
 
 Plugin tìm `phien.json` từ thư mục đang làm việc đi ngược lên các thư mục cha. Thư mục nào chứa tệp đó là gốc, nơi lưu `_doi/` và tệp bàn giao. Không có tệp này thì gốc là thư mục dự án.
 
