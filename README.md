@@ -1,5 +1,7 @@
 # relaude
 
+🇻🇳 Plugin do người Việt Nam làm, README và lời nhắc bằng tiếng Việt.
+
 **re + Claude**: Claude quay lại phiên mới mà vẫn nhớ việc cũ. Tên đọc gần giống *relay* (tiếp sức): phiên trước chuyền tệp bàn giao cho phiên sau.
 
 Plugin Claude Code giúp Claude nhớ việc giữa các phiên. Mọi thứ chạy bằng hook Python, **không gọi AI, không tốn token phụ**. Phần nạp vào phiên chỉ là vài dòng mục lục.
