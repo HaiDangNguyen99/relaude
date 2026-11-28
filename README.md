@@ -1,0 +1,81 @@
+# relaude
+
+**re + Claude**: Claude quay lại phiên mới mà vẫn nhớ việc cũ. Tên đọc gần giống *relay* (tiếp sức): phiên trước chuyền tệp bàn giao cho phiên sau.
+
+Plugin Claude Code giúp Claude nhớ việc giữa các phiên. Mọi thứ chạy bằng hook Python, **không gọi AI, không tốn token phụ**. Phần nạp vào phiên chỉ là vài dòng mục lục.
+
+Ý tưởng lấy từ một hệ thống hook đang chạy hằng ngày, thêm phần nhật ký phiên học từ claude-mem (bỏ observer AI, Chroma, tài khoản, telemetry).
+
+## Làm gì
+
+| Lúc | Plugin làm |
+|---|---|
+| Mỗi tin nhắn | Đo context. Lượt 1, mỗi 10 lượt, ngay sau compact và khi sắp nén thì nhắc đầy đủ (khoảng 350 ký tự). Các lượt khác chỉ một dòng ngắn (khoảng 75 ký tự). Còn 5% nữa tới ngưỡng thì máy tự viết khung `ban-giao_<ngày>_<mã phiên>.md` từ nhật ký, Claude chỉ điền phần "(điền)". |
+| Trước compact | Chụp 5 tin gần nhất của người dùng, sao lưu tệp bàn giao vào `_doi/tom-tat-compact/`. |
+| Sau compact hoặc /clear | Nạp lại đúng tệp bàn giao và ảnh chụp của phiên đó, không nhầm sang phiên khác. |
+| Mỗi lượt xong | Ghi đè `_doi/nhat-ky-phien/<ngày>_<mã phiên>.md`: tin mở đầu, 10 lượt cuối (tin người dùng → câu trả lời của Claude), các tệp đã tạo hoặc sửa. |
+| Mở phiên mới | Nạp mục lục 5 phiên gần nhất của dự án, khoảng 300 token. Cần chi tiết thì Claude tự mở tệp hoặc dùng grep. |
+
+Chữ bọc trong `<private>...</private>` không bị ghi vào nhật ký hay ảnh chụp.
+
+## Cài
+
+Cần Python 3.8 trở lên trên PATH (lệnh `python3` hoặc `python`).
+
+Trong Claude Code:
+
+```
+/plugin marketplace add HaiDangNguyen99/relaude
+/plugin install relaude@relaude
+```
+
+Bản tải về máy thì thay `HaiDangNguyen99/relaude` bằng đường dẫn thư mục.
+
+Đặt ngưỡng nén tự động cho khớp với plugin, trong `~/.claude/settings.json`:
+
+```json
+{ "env": { "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "30" } }
+```
+
+## Cấu hình (tùy chọn)
+
+Tạo tệp `<dự án>/.claude/phien.json`. Mọi khóa đều có thể bỏ trống:
+
+```json
+{
+  "nguong": 30,
+  "cua_so": 1000000,
+  "mui_gio": 7,
+  "so_phien": 5,
+  "dong_cuoi": "context",
+  "nhac_do_truoc": false,
+  "tim_them": [],
+  "tat": false,
+  "nhac_lai": 10
+}
+```
+
+Ý nghĩa từng khóa:
+- `nguong`: phần trăm context mà máy tự nén.
+- `cua_so`: cửa sổ context của model. Model 200k thì đặt `200000`.
+- `mui_gio`: giờ lệch so với UTC. Việt Nam là 7.
+- `so_phien`: số phiên cũ đưa vào mục lục.
+- `dong_cuoi`: ghi gì ở cuối câu trả lời. `context` chỉ ghi số context; `day_du` ghi thêm dòng "Kiến thức và skill đã áp dụng"; `tat` không ghi gì.
+- `nhac_do_truoc`: mỗi lượt nhắc Claude đo hoặc mở tệp trước khi nói về số liệu.
+- `tim_them`: các thư mục khác để tìm tệp bàn giao.
+- `tat`: tắt plugin ở dự án này.
+- `nhac_lai`: cứ bao nhiêu lượt thì nhắc đầy đủ một lần.
+
+Plugin tìm `phien.json` từ thư mục đang làm việc đi ngược lên các thư mục cha. Thư mục nào chứa tệp đó là gốc, nơi lưu `_doi/` và tệp bàn giao. Không có tệp này thì gốc là thư mục dự án.
+
+## Lệnh
+
+Hai lệnh dưới đây chạy từ thư mục dự án:
+- `python scripts/phien.py tim "từ khóa"`: tìm trong nhật ký phiên và các tệp bàn giao, chạy được trên Windows, Mac và Linux.
+- `python scripts/phien.py tu-kiem`: tự kiểm cả 4 hook trên một dự án giả.
+
+## Lưu ý
+
+- Máy đã khai hook `phien.py` trong `settings.json` thì đừng cài plugin này, vì hai bộ sẽ chạy trùng.
+- Thêm `_doi/` vào `.gitignore` nếu không muốn nhật ký phiên lên git.
+- relaude là dự án cộng đồng, không phải sản phẩm chính thức của Anthropic. "Claude" là nhãn hiệu của Anthropic.

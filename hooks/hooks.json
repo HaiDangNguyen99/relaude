@@ -1,0 +1,50 @@
+{
+  "description": "relaude: bộ nhớ giữa các phiên, 0 token phụ",
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/phien.py\" do 2>/dev/null || python \"${CLAUDE_PLUGIN_ROOT}/scripts/phien.py\" do",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/phien.py\" nap 2>/dev/null || python \"${CLAUDE_PLUGIN_ROOT}/scripts/phien.py\" nap",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/phien.py\" truoc 2>/dev/null || python \"${CLAUDE_PLUGIN_ROOT}/scripts/phien.py\" truoc",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/phien.py\" ket 2>/dev/null || python \"${CLAUDE_PLUGIN_ROOT}/scripts/phien.py\" ket",
+            "timeout": 15,
+            "async": true
+          }
+        ]
+      }
+    ]
+  }
+}
