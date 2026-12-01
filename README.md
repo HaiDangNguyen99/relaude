@@ -14,7 +14,7 @@ Plugin Claude Code giúp Claude nhớ việc giữa các phiên. Mọi thứ ch�
 |---|---|
 | Mỗi tin nhắn | Đo context. Lượt 1, mỗi 10 lượt, ngay sau compact và khi sắp nén thì nhắc đầy đủ (khoảng 350 ký tự). Các lượt khác chỉ một dòng ngắn (khoảng 75 ký tự). Còn 5% nữa tới ngưỡng thì máy tự viết khung `ban-giao_<ngày>_<mã phiên>.md` từ nhật ký, Claude chỉ điền phần "(điền)". |
 | Trước compact | Chụp 5 tin gần nhất của người dùng, sao lưu tệp bàn giao vào `_doi/tom-tat-compact/`. |
-| Sau compact hoặc /clear | Nạp lại đúng tệp bàn giao và ảnh chụp của phiên đó, không nhầm sang phiên khác. |
+| Sau compact hoặc /clear | Nạp lại đúng tệp bàn giao và ảnh chụp của phiên đó, không nhầm sang phiên khác. Tệp phiên đã sửa mà sau đó bị luồng khác hoặc lệnh shell đổi nội dung thì nhắc đọc lại trước khi làm theo bàn giao. |
 | Mỗi lượt xong | Ghi đè `_doi/nhat-ky-phien/<ngày>_<mã phiên>.md`: tin mở đầu, 10 lượt cuối (tin người dùng → câu trả lời của Claude), các tệp đã tạo hoặc sửa. |
 | Mỗi lệnh Bash | Chuyển lệnh qua **rtk** để rút gọn kết quả trước khi Claude đọc (rtk tự đo: tiết kiệm khoảng 30% token ở kết quả lệnh). |
 | Mở phiên mới | Nạp mục lục 5 phiên gần nhất của dự án, khoảng 300 token. Cần chi tiết thì Claude tự mở tệp hoặc dùng grep. |

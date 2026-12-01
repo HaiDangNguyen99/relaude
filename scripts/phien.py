@@ -8,7 +8,7 @@ Su kien (khai trong hooks/hooks.json):
 
 Cau hinh tuy chon: <du an>/.claude/phien.json (xem README). Khong co tep thi dung mac dinh, goc = thu muc du an.
 """
-import calendar, glob, json, os, re, shutil, sys, time
+import calendar, glob, hashlib, json, os, re, shutil, sys, time
 
 # nguong, cua_so = 0: tu do (xem tu_do)
 MAC_DINH = {'nguong': 0, 'cua_so': 0, 'mui_gio': 7, 'so_phien': 5, 'nhac_do_truoc': False,
@@ -61,6 +61,22 @@ def gio_iso(ts, ch):
 
 def bo_rieng_tu(s):
     return re.sub(r'<private>.*?</private>', '[riêng tư]', s, flags=re.S)
+
+
+def bam(p):
+    try:
+        return hashlib.sha1(open(p, 'rb').read()).hexdigest()[:12]
+    except OSError:
+        return None
+
+
+def tep_da_doi(goc, phien):
+    """Tep phien nay da sua (Write/Edit) ma noi dung khac lan cuoi phien nay sua: luong khac hoac lenh shell da doi."""
+    try:
+        dau = json.load(open('%s/_doi/nhat-ky-phien/dau-tep_%s.json' % (goc, phien), encoding='utf-8'))
+    except Exception:
+        return []
+    return [p for p, h in dau.items() if h != bam(p)]
 
 
 def so(t):
@@ -198,7 +214,7 @@ def khung_ban_giao(vao, goc, ch, phien):
         nk = ''
     open(ra, 'w', encoding='utf-8').write(
         '# Bàn giao phiên %s, %s\n\n## Đang làm\n(điền: việc đang dở, câu người dùng vừa giao)\n\n## Đã chốt\n(điền)\n\n'
-        '## Bước tiếp\n(điền)\n\n## Cấu hình dễ nhầm\n(điền: cổng, đường dẫn, lệnh hay sai)\n\n## Máy tự chép từ nhật ký (xóa dòng không cần)\n%s\n'
+        '## Bước tiếp\n(điền)\n\n## Bẫy đã gặp\n(tùy chọn, 1-2 dòng: cách đã thử, vì sao hỏng, khi nào đáng thử lại; trống thì xóa mục này)\n\n## Cấu hình dễ nhầm\n(điền: cổng, đường dẫn, lệnh hay sai)\n\n## Máy tự chép từ nhật ký (xóa dòng không cần)\n%s\n'
         % (phien, gio(ch, '%d/%m/%Y %H:%M'), nk.split('\n', 3)[-1][:6000]))
     return ra
 
@@ -291,6 +307,10 @@ def su_kien_nap(vao, goc, ch):
     if nguon not in ('clear', 'compact'):
         return None
     loi = ''
+    doi = tep_da_doi(goc, phien)
+    if doi:
+        loi += ('[relaude] Các tệp này đã đổi sau lần cuối phiên này sửa (luồng khác hoặc lệnh shell). Đọc lại trước khi làm theo '
+                '"Bước tiếp" trong bàn giao:\n%s\n\n' % '\n'.join('- ' + p for p in doi))
     chup = tep_cua_phien([goc + '/_doi/tom-tat-compact'], 'truoc-compact_*.md', phien)
     if chup:
         loi += '[relaude] Ảnh chụp ngay trước lần %s này, %s:\n\n%s\n\n' % (nguon, chup[0], open(chup[0], encoding='utf-8').read()[:8000])
@@ -305,6 +325,7 @@ def su_kien_truoc(vao, goc, ch):
     thu_muc = goc + '/_doi/tom-tat-compact'
     os.makedirs(thu_muc, exist_ok=True)
     luc, phien = gio(ch, '%Y%m%d-%H%M'), vao.get('session_id', 'khong-ro')[:8]
+    su_kien_ket(vao, goc, ch)  # nen giua luot: Stop chua chay, ghi dau tep cua luot nay truoc
     bg = [khung_ban_giao(vao, goc, ch, phien)]  # chua kip nhac (nen som, /compact tay) thi may tu tao khung tu nhat ky
     if bg:
         shutil.copy2(bg[0], '%s/ban-giao_truoc-compact_%s_%s.md' % (thu_muc, phien, luc))
@@ -319,8 +340,11 @@ def su_kien_ket(vao, goc, ch):
     if not phien:
         return None
     tin = lich_su(vao['transcript_path'])
-    tep = []
+    tep, luot_nay = [], set()
     for d in dong_cuoi_tep(vao['transcript_path']):
+        if chu_nguoi_dung(d):
+            luot_nay = set()
+            continue
         if '"tool_use"' not in d or not any('"name":"%s"' % t in d for t in SUA_TEP):
             continue
         try:
@@ -329,6 +353,7 @@ def su_kien_ket(vao, goc, ch):
                     p = x.get('input', {}).get('file_path') or x.get('input', {}).get('notebook_path')
                     if p and p not in tep:
                         tep.append(p)
+                    luot_nay.add(p)
         except Exception:
             pass
     thu_muc = goc + '/_doi/nhat-ky-phien'
@@ -347,6 +372,16 @@ def su_kien_ket(vao, goc, ch):
              for t, c, r in tin[-10:]]
     dong += ['', '## Tệp đã tạo hoặc sửa (%d)' % len(tep)] + ['- %s' % p for p in tep[-30:]]
     open(ra, 'w', encoding='utf-8').write('\n'.join(dong) + '\n')
+    # dau tep: chi cap nhat tep phien sua trong luot nay; tep cu giu dau cu de luc nap lai biet ai khac da doi
+    tep_dau = '%s/dau-tep_%s.json' % (thu_muc, phien)
+    try:
+        dau = json.load(open(tep_dau, encoding='utf-8'))
+    except Exception:
+        dau = {}
+    for p in tep:
+        if p in luot_nay or p not in dau:
+            dau[p] = bam(p)
+    json.dump(dau, open(tep_dau, 'w', encoding='utf-8'), ensure_ascii=False)
     return None
 
 
@@ -372,14 +407,15 @@ def tu_kiem():
     g = tempfile.mkdtemp().replace('\\', '/')
     tr = g + '/t.jsonl'
     dong = [{'type': 'user', 'timestamp': '2026-11-28T01:00:00', 'message': {'content': 'Làm bìa video <private>mật khẩu 123</private>'}},
-            {'type': 'assistant', 'message': {'content': [{'type': 'tool_use', 'name': 'Write', 'input': {'file_path': 'D:/a/bia.png'}}],
+            {'type': 'assistant', 'message': {'content': [{'type': 'tool_use', 'name': 'Write', 'input': {'file_path': g + '/bia.md'}}],
                                               'usage': {'input_tokens': 10, 'cache_read_input_tokens': 290_000}}},
             {'type': 'assistant', 'message': {'content': [{'type': 'text', 'text': 'Xong bìa, lưu ở bia.png'}]}}]
+    open(g + '/bia.md', 'w', encoding='utf-8').write('v1')
     open(tr, 'w', encoding='utf-8').write('\n'.join(json.dumps(x, ensure_ascii=False, separators=(',', ':')) for x in dong))
     ch, vao = dict(MAC_DINH, nguong=30, cua_so=1_000_000), {'session_id': 'abcd1234-x', 'transcript_path': tr, 'cwd': g}
     su_kien_ket(vao, g, ch)
     nk = open(glob.glob(g + '/_doi/nhat-ky-phien/*_abcd1234.md')[0], encoding='utf-8').read()
-    assert 'Làm bìa video' in nk and 'mật khẩu' not in nk and '→ Xong bìa' in nk and 'D:/a/bia.png' in nk, nk
+    assert 'Làm bìa video' in nk and 'mật khẩu' not in nk and '→ Xong bìa' in nk and g + '/bia.md' in nk, nk
     assert 'abcd1234' in su_kien_nap({'source': 'startup', 'session_id': 'zzzz'}, g, ch)
     assert su_kien_nap({'source': 'startup', 'session_id': 'abcd1234'}, g, ch) is None  # khong tu nap chinh minh
     r = su_kien_do(vao, g, ch)  # 29% >= 30-5: phai nhac day du va dung khung ban giao
@@ -388,7 +424,13 @@ def tu_kiem():
     assert su_kien_do(vao, g, ch).startswith('[relaude] Context:')  # luot 2: dong ngan
     assert tim('BÌA', g)
     su_kien_truoc(vao, g, ch)
-    assert 'abcd1234' in su_kien_nap({'source': 'compact', 'session_id': 'abcd1234'}, g, ch)
+    nap = su_kien_nap({'source': 'compact', 'session_id': 'abcd1234'}, g, ch)
+    assert 'abcd1234' in nap and 'đã đổi' not in nap and 'Bẫy đã gặp' in nap, nap
+    open(g + '/bia.md', 'w', encoding='utf-8').write('v2 luong khac sua')
+    assert 'đã đổi' in su_kien_nap({'source': 'compact', 'session_id': 'abcd1234'}, g, ch)
+    open(tr, 'a', encoding='utf-8').write('\n' + json.dumps({'type': 'user', 'message': {'content': 'việc khác'}}, ensure_ascii=False, separators=(',', ':')))
+    su_kien_ket(vao, g, ch)  # luot sau khong sua bia.md: dau cu giu nguyen, van bao doi
+    assert 'đã đổi' in su_kien_nap({'source': 'compact', 'session_id': 'abcd1234'}, g, ch)
     cu = os.environ.pop('CLAUDE_AUTOCOMPACT_PCT_OVERRIDE', None)
     kho = g + '/kho/cua-so.json'
     for t, cs, nhac in ((100_000, 200_000, False), (155_000, 200_000, True), (290_000, 1_000_000, False), (760_000, 1_000_000, True)):
