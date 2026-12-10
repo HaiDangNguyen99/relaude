@@ -68,7 +68,7 @@ Tạo tệp `<dự án>/.claude/phien.json`. Mọi khóa đều có thể bỏ t
 }
 ```
 
-Ý nghĩa từng khóa:
+Ý nghĩa từng khóa (đặt chung cho mọi dự án trong `~/.claude/relaude/cau-hinh.json`; `phien.json` của dự án đè lên):
 - `nguong`: phần trăm context mà máy tự nén. Bỏ trống thì theo `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE`, không có thì 80.
 - `cua_so`: cửa sổ context của model. Bỏ trống thì plugin tự biết: thử 200k trước, sau lần máy tự nén đầu tiên thì nhớ đúng cửa sổ của model đó.
 - `mui_gio`: giờ lệch so với UTC. Việt Nam là 7.
@@ -76,6 +76,8 @@ Tạo tệp `<dự án>/.claude/phien.json`. Mọi khóa đều có thể bỏ t
 - `dong_cuoi`: ghi gì ở cuối câu trả lời. `context` chỉ ghi số context; `day_du` ghi thêm dòng "Kiến thức và skill đã áp dụng"; `tat` không ghi gì.
 - `nhac_do_truoc`: mỗi lượt nhắc Claude đo hoặc mở tệp trước khi nói về số liệu.
 - `tim_them`: các thư mục khác để tìm tệp bàn giao.
+- `thu_muc_ban_giao`: thư mục (tính từ gốc dự án) để ghi tệp bàn giao, ví dụ `_doi/ban-giao`. Bỏ trống thì ghi ở gốc dự án. Tệp cũ ở gốc dự án và trong `<thư mục>/cu` vẫn được nạp lại.
+- `nap_theo_tu_khoa`: danh sách tệp tham chiếu nạp vào context khi tin nhắn có từ khóa. Mỗi mục gồm `tu_khoa` (danh sách), `tep` (đường dẫn), tùy chọn `dau` và `cuoi` (chỉ lấy đoạn giữa hai dấu này) và `loi` (dòng mở đầu). Mặc định là danh sách trống.
 - `tat`: tắt plugin ở dự án này.
 - `nhac_lai`: cứ bao nhiêu lượt thì nhắc đầy đủ một lần.
 - `rtk`: `false` để tắt phần rtk.
