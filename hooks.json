@@ -1,0 +1,46 @@
+{
+  "relaude-memory": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "python scripts/phien.py nap",
+        "timeout": 15
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "python scripts/phien.py do",
+        "timeout": 15
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "python scripts/phien.py ket",
+        "timeout": 15
+      }
+    ]
+  },
+  "relaude-rtk": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "python scripts/rtk.py cai",
+        "timeout": 15
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python scripts/rtk.py hook",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  }
+}

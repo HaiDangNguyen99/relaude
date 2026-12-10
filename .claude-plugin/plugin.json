@@ -1,7 +1,7 @@
 {
   "name": "relaude",
-  "version": "1.3.0",
-  "description": "Bộ nhớ giữa các phiên Claude Code: đo context, bàn giao trước compact, nhật ký phiên tự ghi, mục lục phiên cũ, tự cài và bật rtk rút gọn kết quả lệnh. Không gọi AI.",
+  "version": "1.4.0",
+  "description": "Bộ nhớ giữa các phiên Claude Code, Codex và Antigravity: đo context, bàn giao trước compact, nhật ký phiên tự ghi, mục lục phiên cũ, tự cài và bật rtk rút gọn kết quả lệnh. Không gọi AI.",
   "author": {
     "name": "Hải Đăng"
   },

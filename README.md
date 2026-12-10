@@ -4,7 +4,7 @@
 
 **re + Claude**: Claude quay lại phiên mới mà vẫn nhớ việc cũ. Tên đọc gần giống *relay* (tiếp sức): phiên trước chuyền tệp bàn giao cho phiên sau.
 
-Plugin Claude Code giúp Claude nhớ việc giữa các phiên. Mọi thứ chạy bằng hook Python, **không gọi AI**, mỗi lượt chỉ thêm một dòng nhắc ngắn. Phần nạp vào phiên chỉ là vài dòng mục lục.
+Plugin cho Claude Code (chạy được cả với Codex và Antigravity) giúp Claude nhớ việc giữa các phiên. Mọi thứ chạy bằng hook Python, **không gọi AI**, mỗi lượt chỉ thêm một dòng nhắc ngắn. Phần nạp vào phiên chỉ là vài dòng mục lục.
 
 Ý tưởng lấy từ một hệ thống hook đang chạy hằng ngày, thêm phần nhật ký phiên học từ claude-mem (bỏ observer AI, Chroma, tài khoản, telemetry).
 
@@ -39,6 +39,27 @@ Bản tải về máy thì thay `HaiDangNguyen99/relaude` bằng đường dẫn
 ```json
 { "env": { "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "30" } }
 ```
+
+### Codex
+
+Codex (0.169 trở lên) dùng cùng `scripts/phien.py`: đọc rollout Codex để đo context (`token_count`), lấy cửa sổ từ `model_context_window` và ngưỡng từ `model_auto_compact_token_limit` trong `~/.codex/config.toml`. Thêm vào `~/.codex/hooks.json` (thay `<relaude>` bằng thư mục repo này):
+
+```json
+{
+  "hooks": {
+    "UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "python \"<relaude>/scripts/phien.py\" do", "timeout": 15 }] }],
+    "PreCompact": [{ "matcher": "^(auto|manual)$", "hooks": [{ "type": "command", "command": "python \"<relaude>/scripts/phien.py\" truoc", "timeout": 15 }] }],
+    "SessionStart": [{ "hooks": [{ "type": "command", "command": "python \"<relaude>/scripts/phien.py\" nap", "timeout": 15 }] }],
+    "Stop": [{ "hooks": [{ "type": "command", "command": "python \"<relaude>/scripts/phien.py\" ket", "timeout": 15 }] }]
+  }
+}
+```
+
+Hook mới phải được duyệt (trust) trong Codex thì mới chạy. Hook của agent con (có `agent_id`, dùng chung `session_id` với phiên cha) được bỏ qua để không ghi đè nhật ký phiên cha. rtk chưa gắn cho Codex.
+
+### Antigravity (agy)
+
+Gốc repo là một plugin agy (`plugin.json`, `hooks.json`): chép cả thư mục vào `~/.gemini/config/plugins/relaude`, kiểm bằng `agy plugin validate`. agy không có PreCompact: `PreInvocation` đo context, dựng khung bàn giao khi gần ngưỡng, thấy bản ghi `CHECKPOINT` mới thì lưu tóm tắt và nạp lại bàn giao. rtk chạy cho `run_command`, bỏ qua lệnh ghi, đẩy, xóa.
 
 ## rtk đi kèm
 
@@ -88,7 +109,7 @@ Plugin tìm `phien.json` từ thư mục đang làm việc đi ngược lên cá
 
 Hai lệnh dưới đây chạy từ thư mục dự án:
 - `python scripts/phien.py tim "từ khóa"`: tìm trong nhật ký phiên và các tệp bàn giao, chạy được trên Windows, Mac và Linux.
-- `python scripts/phien.py tu-kiem`: tự kiểm cả 4 hook trên một dự án giả.
+- `python scripts/phien.py tu-kiem`: tự kiểm các hook của Claude Code, Codex và agy trên dự án giả.
 
 ## Lưu ý
 
