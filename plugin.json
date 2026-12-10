@@ -1,7 +1,7 @@
 {
   "name": "relaude",
   "displayName": "relaude",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "Bộ nhớ giữa các phiên (đo context, bàn giao gần ngưỡng compact, nhật ký phiên tự ghi, mục lục phiên cũ) và tự chuyển lệnh qua rtk để rút gọn kết quả. Không gọi AI.",
   "author": {
     "name": "Hải Đăng"

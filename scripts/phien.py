@@ -396,6 +396,24 @@ def dem_luot(goc, phien):
     return tt[phien]
 
 
+def da_nhac_agy(goc, phien, so_tin):
+    """True neu luot (so_tin) nay da nhac sap nen; chua thi ghi lai va tra False."""
+    tep = goc + '/_doi/relaude-agy-nhac.json'
+    try:
+        with open(tep, encoding='utf-8') as f:
+            tt = json.load(f)
+    except Exception:
+        tt = {}
+    if tt.get(phien) == so_tin:
+        return True
+    tt.pop(phien, None)
+    tt[phien] = so_tin
+    os.makedirs(goc + '/_doi', exist_ok=True)
+    with open(tep, 'w', encoding='utf-8') as f:
+        json.dump(dict(list(tt.items())[-50:]), f)
+    return False
+
+
 def cap_nhat_tt_agy(goc, phien, so_tin, cp_step):
     """Theo doi rieng so USER_INPUT va step CHECKPOINT de PreInvocation chi chay 1 lan/luot hoac ngay sau compact."""
     tep = goc + '/_doi/relaude-agy-trang-thai.json'
@@ -452,11 +470,12 @@ def tu_do(ch, t, dong=(), kho=None, is_agy=False):
             ch['nguong'] = ch['nguong'] or 90
         return
     kho = kho or os.path.expanduser('~/.claude/relaude/cua-so.json')
+    khai_nguong = bool(ch['nguong'])
     try:
         ch['nguong'] = ch['nguong'] or int(os.environ.get('CLAUDE_AUTOCOMPACT_PCT_OVERRIDE') or 80)
     except ValueError:
         ch['nguong'] = 80
-    if ch['cua_so']:
+    if ch['cua_so'] and not is_agy:
         return
     try:
         with open(kho, encoding='utf-8') as f:
@@ -479,6 +498,19 @@ def tu_do(ch, t, dong=(), kho=None, is_agy=False):
                             nen.append(tong)
                 except Exception:
                     pass
+    if is_agy and not model.startswith('claude-'):
+        # agy khong bao cua so: giu 1M (hoac cua_so khai) va hoc diem nen that tu CHECKPOINT -> nguong = diem / cua so
+        ch['cua_so'] = ch['cua_so'] or 1_000_000
+        if nen and hoc.get('agy:' + model) != nen[-1]:
+            hoc['agy:' + model] = nen[-1]
+            os.makedirs(os.path.dirname(kho), exist_ok=True)
+            with open(kho, 'w', encoding='utf-8') as f:
+                json.dump(hoc, f)
+        if hoc.get('agy:' + model) and not khai_nguong:
+            ch['nguong'] = max(6, min(100, round(hoc['agy:' + model] * 100 / ch['cua_so'])))
+        return
+    if ch['cua_so']:
+        return
     diem = 200_000 * ch['nguong'] / 100
     if nen:
         moi = 1_000_000 if nen[-1] > diem + 20_000 else 200_000
@@ -487,11 +519,7 @@ def tu_do(ch, t, dong=(), kho=None, is_agy=False):
             os.makedirs(os.path.dirname(kho), exist_ok=True)
             with open(kho, 'w', encoding='utf-8') as f:
                 json.dump(hoc, f)
-    # ponytail: Antigravity khong gui contextWindow trong hook stdin; mac dinh 1_000_000 cho model khong phai claude-*
-    if is_agy and not model.startswith('claude-'):
-        ch['cua_so'] = hoc.get(model) or 1_000_000
-    else:
-        ch['cua_so'] = hoc.get(model) or (200_000 if t <= diem else 1_000_000)
+    ch['cua_so'] = hoc.get(model) or (200_000 if t <= diem else 1_000_000)
 
 
 def nap_sau_compact(nguon, goc, ch, phien):
@@ -532,7 +560,7 @@ def su_kien_do(vao, goc, ch, is_agy=False):
         dong = dong_cuoi_tep(tr_path) if tr_path else []
     except Exception:
         dong = []
-    vua_nen = False
+    vua_nen, so_tin = False, 0
     if is_agy:
         # ponytail: Antigravity khong co UserPromptSubmit/PreCompact; dung PreInvocation va loc trung trong phien
         so_tin = sum(1 for d in dong if chu_nguoi_dung(d))
@@ -541,8 +569,13 @@ def su_kien_do(vao, goc, ch, is_agy=False):
         except Exception:
             cp_step, ra = -1, None
         trung_luot, vua_nen = cap_nhat_tt_agy(goc, phien or 'khong-ro', so_tin, cp_step)
-        if trung_luot:
-            return None
+        if trung_luot:  # cung luot: van do, chi nhac khi vua cham nguong va chua nhac o luot nay
+            t = do_token(dong)
+            if t is None:
+                return None
+            tu_do(ch, t, dong, is_agy=True)
+            if t * 100 / ch['cua_so'] < ch['nguong'] - 5 or da_nhac_agy(goc, phien, so_tin):
+                return None
     else:
         try:
             ra = luu_tom_tat(dong, goc)
@@ -566,6 +599,8 @@ def su_kien_do(vao, goc, ch, is_agy=False):
             loi += (' Cuối mọi câu trả lời ghi hai dòng: "Kiến thức và skill đã áp dụng: ..." rồi "Context luồng này: %s token, %.0f%%".'
                     % (so(t), p))
         if sap_nen:
+            if is_agy:
+                da_nhac_agy(goc, phien, so_tin)
             bg = khung_ban_giao(vao, goc, ch, phien)
             loi += (' SẮP TỰ NÉN: ngay lượt này hoàn thiện tệp bàn giao %s (máy đã viết sẵn khung từ nhật ký; điền các mục "(điền)", '
                     'xóa dòng thừa, dưới 60 dòng). Sau khi nén, hook nạp lại đúng tệp này.' % bg)
@@ -733,6 +768,24 @@ def tim(tu, goc):
 
 
 def tu_kiem_agy():
+    kho = os.path.expanduser('~/.claude/relaude/cua-so.json')  # su_kien_do hoc diem nen vao kho that: giu nguyen sau khi thu
+    try:
+        with open(kho, 'rb') as f:
+            cu = f.read()
+    except OSError:
+        cu = None
+    try:
+        _tu_kiem_agy()
+    finally:
+        if cu is None:
+            if os.path.exists(kho):
+                os.remove(kho)
+        else:
+            with open(kho, 'wb') as f:
+                f.write(cu)
+
+
+def _tu_kiem_agy():
     import tempfile
     g = tempfile.mkdtemp().replace('\\', '/')
     tr = g + '/transcript.jsonl'
@@ -781,6 +834,24 @@ def tu_kiem_agy():
     with open(tt_file, encoding='utf-8') as f:
         tt_txt = f.read()
     assert 'Tóm tắt đầy đủ' in tt_txt and 'ẩn' not in tt_txt, tt_txt
+    # cung luot: token tang qua nguong thi van nhac (1 lan)
+    tr2 = g + '/t2.jsonl'
+    d2 = [dong[0], dict(dong[2], input_tokens=1_000, cache_read_tokens=50_000)]
+    with open(tr2, 'w', encoding='utf-8') as f:
+        f.write('\n'.join(json.dumps(x, ensure_ascii=False) for x in d2) + '\n')
+    v2 = dict(vao, session_id='ijkl9012-0000', transcript_path=tr2)
+    assert 'SẮP TỰ NÉN' not in (su_kien_do(v2, g, dict(ch), is_agy=True) or '')
+    with open(tr2, 'a', encoding='utf-8') as f:
+        f.write(json.dumps(dict(dong[2], input_tokens=1_000, cache_read_tokens=280_000)) + '\n')
+    assert 'SẮP TỰ NÉN' in (su_kien_do(v2, g, dict(ch), is_agy=True) or '')
+    assert su_kien_do(v2, g, dict(ch), is_agy=True) is None
+    # hoc diem nen that tu CHECKPOINT: nguong = diem / 1M
+    c = dict(MAC_DINH)
+    tu_do(c, 100_000, ['{"type":"CHECKPOINT","model":"gemini-x","input_tokens":5000,"cache_read_tokens":510000}'], g + '/kho.json', is_agy=True)
+    assert c['cua_so'] == 1_000_000 and c['nguong'] == 52, c
+    c = dict(MAC_DINH)
+    tu_do(c, 100_000, ['{"type":"PLANNER_RESPONSE","model":"gemini-x"}'], g + '/kho.json', is_agy=True)  # da hoc
+    assert c['nguong'] == 52, c
     # kiem tra khong tao _doi/ khi khong co workspace
     assert tim_cau_hinh({'hookEventName': 'SessionStart'}, bat_buoc_goc=True)[0] is None
     shutil.rmtree(g)

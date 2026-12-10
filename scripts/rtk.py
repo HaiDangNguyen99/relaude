@@ -11,7 +11,7 @@ import glob, json, os, re, shutil, subprocess, sys, time
 NHA = os.path.expanduser('~')
 TT = os.path.join(NHA, '.claude', 'relaude', 'rtk-cai.json')
 KHOA_AGY = ('toolCall', 'hookEventName', 'conversationId', 'workspacePaths')
-# ponytail: Antigravity PreToolUse bat buoc co decision khi overwrite; khong tu allow lenh ghi/day/xoa de tranh vuot hoi xac nhan
+# ponytail: agy PreToolUse bat buoc co decision khi overwrite; 'ask' giu co che duyet quyen (va cache Always Allow) nhu lenh goc, khong tu allow
 LENH_NHAY_CAM = re.compile(
     r'(?i)(^|[;&|]\s*)('
     r'git\s+(push|reset|clean|checkout|switch|rebase|merge|cherry-pick|revert|commit|tag\s+-d|branch\s+-[dD])'
@@ -170,7 +170,7 @@ def hook_agy(vao, rtk):
         moi = thay_lenh_rtk(moi, rtk, win_powershell=True)
     elif not shutil.which('rtk'):
         moi = thay_lenh_rtk(moi, rtk, win_powershell=False)
-    return {'decision': 'allow', 'reason': 'relaude: rút gọn output bằng rtk', 'overwrite': {'CommandLine': moi}}
+    return {'decision': 'ask', 'reason': 'relaude: rút gọn output bằng rtk', 'overwrite': {'CommandLine': moi}}
 
 
 def hook(du_lieu):
@@ -210,7 +210,7 @@ def tu_kiem():
     rtk = tim_rtk()
     if rtk:
         kq = hook_agy({'hookEventName': 'PreToolUse', 'toolCall': {'name': 'run_command', 'args': {'CommandLine': 'git status'}}}, rtk)
-        assert kq and kq['decision'] == 'allow' and 'git status' in kq['overwrite']['CommandLine'], kq
+        assert kq and kq['decision'] == 'ask' and 'git status' in kq['overwrite']['CommandLine'], kq
         assert hook_agy({'hookEventName': 'PreToolUse', 'toolCall': {'name': 'run_command', 'args': {'CommandLine': 'git status', 'BypassSandbox': True}}}, rtk) is None
         assert hook_agy({'hookEventName': 'PreToolUse', 'toolCall': {'name': 'run_command', 'args': {'CommandLine': 'git push origin main'}}}, rtk) is None
     print('rtk tu-kiem: dat |', 'rtk:', rtk or 'chưa có', '| hook Claude settings:', da_bat_san(os.getcwd()))
