@@ -188,7 +188,7 @@ def hook(du_lieu):
         if kq:
             sys.stdout.buffer.write((json.dumps(kq, ensure_ascii=False) + '\n').encode('utf-8'))
         return
-    if da_bat_san(cwd):
+    if os.environ.get('RELAUDE_RTK') != '1' and da_bat_san(cwd):
         return
     try:
         ra = subprocess.run([rtk, 'hook', 'claude'], input=du_lieu, capture_output=True, timeout=10).stdout.decode('utf-8', 'ignore')

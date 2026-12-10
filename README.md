@@ -67,7 +67,7 @@ relaude dùng [rtk](https://github.com/rtk-ai/rtk) (Rust, của rtk-ai) để r�
 - **Máy chưa có rtk:** lúc mở phiên, relaude tự cài nền bằng trình cài chính thức: `winget install rtk-ai.rtk` (Windows), `brew install rtk` (Mac), `install.sh` của rtk (Linux). Cài hỏng thì 24 giờ sau thử lại. Nhật ký ở `~/.claude/relaude/rtk-cai.log`.
 - **Máy có rtk mà chưa bật:** relaude tự bật cho mọi lệnh Bash.
 - **Đã tự khai hook rtk trong settings.json:** relaude để yên, không chạy trùng.
-- **Không muốn dùng rtk:** đặt `"rtk": false` trong `.claude/phien.json`, hoặc biến môi trường `RELAUDE_RTK=0`.
+- **Không muốn dùng rtk:** đặt `"rtk": false` trong `.claude/phien.json`, hoặc biến môi trường `RELAUDE_RTK=0`. `RELAUDE_RTK=1` ép chạy kể cả khi settings.json đã khai hook rtk (app tự chạy SDK với hook người dùng tắt, như Beacon).
 - rtk có bản thường và bản mã nguồn mở Apache-2.0 (`RTK_EDITION=oss`, `brew install rtk-ai/tap/rtk-oss`). Muốn bản nào thì cài trước, relaude sẽ dùng bản đã có.
 - Kiểm trạng thái: `python scripts/rtk.py kiem`.
 
