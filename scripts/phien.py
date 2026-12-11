@@ -604,7 +604,7 @@ def su_kien_do(vao, goc, ch, is_agy=False):
             bg = khung_ban_giao(vao, goc, ch, phien)
             loi += (' SẮP TỰ NÉN: ngay lượt này hoàn thiện tệp bàn giao %s (máy đã viết sẵn khung từ nhật ký; điền các mục "(điền)", '
                     'xóa dòng thừa, dưới 60 dòng). Sau khi nén, hook nạp lại đúng tệp này.' % bg)
-    elif is_agy and ch['dong_cuoi'] != 'tat':
+    elif ch['dong_cuoi'] != 'tat':
         loi = 'Context: chưa đo được (lượt đầu, transcript chưa có số token).'
         if ch['dong_cuoi'] == 'day_du':
             loi += ' Cuối mọi câu trả lời ghi hai dòng: "Kiến thức và skill đã áp dụng: ..." rồi "Context luồng này: chưa đo".'

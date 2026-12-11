@@ -1,6 +1,6 @@
 {
   "name": "relaude",
-  "version": "1.4.3",
+  "version": "1.4.4",
   "description": "Bộ nhớ giữa các phiên Claude Code, Codex và Antigravity: đo context, bàn giao trước compact, nhật ký phiên tự ghi, mục lục phiên cũ, tự cài và bật rtk rút gọn kết quả lệnh. Không gọi AI.",
   "author": {
     "name": "Hải Đăng"
