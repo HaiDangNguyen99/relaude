@@ -604,6 +604,12 @@ def su_kien_do(vao, goc, ch, is_agy=False):
             bg = khung_ban_giao(vao, goc, ch, phien)
             loi += (' SẮP TỰ NÉN: ngay lượt này hoàn thiện tệp bàn giao %s (máy đã viết sẵn khung từ nhật ký; điền các mục "(điền)", '
                     'xóa dòng thừa, dưới 60 dòng). Sau khi nén, hook nạp lại đúng tệp này.' % bg)
+    elif is_agy and ch['dong_cuoi'] != 'tat':
+        loi = 'Context: chưa đo được (lượt đầu, transcript chưa có số token).'
+        if ch['dong_cuoi'] == 'day_du':
+            loi += ' Cuối mọi câu trả lời ghi hai dòng: "Kiến thức và skill đã áp dụng: ..." rồi "Context luồng này: chưa đo".'
+        else:
+            loi += ' Ghi dòng "Context: chưa đo" ở cuối câu trả lời.'
     if ra:
         loi += ' Vừa compact: bản tóm tắt lưu ở %s.' % ra
     if ch['nhac_do_truoc']:
@@ -845,6 +851,12 @@ def _tu_kiem_agy():
         f.write(json.dumps(dict(dong[2], input_tokens=1_000, cache_read_tokens=280_000)) + '\n')
     assert 'SẮP TỰ NÉN' in (su_kien_do(v2, g, dict(ch), is_agy=True) or '')
     assert su_kien_do(v2, g, dict(ch), is_agy=True) is None
+    tr3 = g + '/t3.jsonl'
+    with open(tr3, 'w', encoding='utf-8') as f:
+        f.write(json.dumps(dong[0], ensure_ascii=False) + '\n')
+    v3 = dict(vao, session_id='mnop3456-0000', transcript_path=tr3)
+    r3 = su_kien_do(v3, g, dict(ch, dong_cuoi='day_du'), is_agy=True)
+    assert r3 and 'chưa đo' in r3 and 'Kiến thức và skill' in r3, r3
     # hoc diem nen that tu CHECKPOINT: nguong = diem / 1M
     c = dict(MAC_DINH)
     tu_do(c, 100_000, ['{"type":"CHECKPOINT","model":"gemini-x","input_tokens":5000,"cache_read_tokens":510000}'], g + '/kho.json', is_agy=True)

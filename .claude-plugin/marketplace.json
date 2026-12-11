@@ -8,7 +8,7 @@
       "name": "relaude",
       "source": "./",
       "description": "Bộ nhớ giữa các phiên",
-      "version": "1.4.2"
+      "version": "1.4.3"
     }
   ],
   "description": "Bộ nhớ giữa các phiên Claude Code, Codex và Antigravity"
